@@ -1,0 +1,17 @@
+{
+  "name": "teste-excellent",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "dev:infra": "docker compose -f infra/docker-compose.yml --env-file infra/.env.example up -d",
+    "dev:backend": "yarn --cwd backend start:dev",
+    "dev:frontend": "yarn --cwd frontend dev",
+    "seed": "yarn --cwd backend seed",
+    "lint": "yarn --cwd backend lint && yarn --cwd frontend lint",
+    "typecheck": "yarn --cwd backend typecheck && yarn --cwd frontend typecheck",
+    "test": "yarn --cwd backend test",
+    "quality": "yarn typecheck && yarn test",
+    "build": "yarn --cwd backend build && yarn --cwd frontend build",
+    "demo": "docker compose -f infra/docker-compose.demo.yml --env-file infra/.env.example up -d --build"
+  }
+}
