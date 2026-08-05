@@ -6,13 +6,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, IsNull, Repository } from 'typeorm';
-import {
-  Client,
-  Order,
-  OrderItem,
-  OrderStatus,
-  Product,
-} from '../entities';
+import { Client, Order, OrderItem, OrderStatus, Product } from '../entities';
 import { CreateOrderDto, CreateOrderItemDto } from './dto/create-order.dto';
 import { UpdateOrderDto } from './dto/update-order.dto';
 import { QueryOrderDto } from './dto/query-order.dto';
@@ -133,7 +127,7 @@ export class OrdersService {
         .where('order.id = :id', { id: savedOrder.id })
         .getOneOrFail();
 
-      return result as OrderWithRelations;
+      return result;
     });
   }
 
@@ -171,7 +165,7 @@ export class OrdersService {
     if (!order) {
       throw new NotFoundException('Order not found');
     }
-    return order as OrderWithRelations;
+    return order;
   }
 
   async update(id: string, dto: UpdateOrderDto): Promise<OrderWithRelations> {
@@ -299,7 +293,7 @@ export class OrdersService {
         .where('order.id = :id', { id })
         .getOneOrFail();
 
-      return result as OrderWithRelations;
+      return result;
     });
   }
 

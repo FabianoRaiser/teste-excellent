@@ -119,11 +119,7 @@ export class ProductsService {
     const { page, pageSize, search } = query;
     const qb = this.productsRepository
       .createQueryBuilder('product')
-      .leftJoinAndSelect(
-        'product.images',
-        'image',
-        'image.deletedAt IS NULL',
-      )
+      .leftJoinAndSelect('product.images', 'image', 'image.deletedAt IS NULL')
       .where('product.deletedAt IS NULL')
       .orderBy('product.createdAt', 'DESC')
       .addOrderBy('image.sortOrder', 'ASC')
@@ -148,11 +144,7 @@ export class ProductsService {
   async findOne(id: string): Promise<ProductWithImages> {
     const product = await this.productsRepository
       .createQueryBuilder('product')
-      .leftJoinAndSelect(
-        'product.images',
-        'image',
-        'image.deletedAt IS NULL',
-      )
+      .leftJoinAndSelect('product.images', 'image', 'image.deletedAt IS NULL')
       .where('product.id = :id', { id })
       .andWhere('product.deletedAt IS NULL')
       .orderBy('image.sortOrder', 'ASC')

@@ -1,7 +1,4 @@
-import {
-  HttpException,
-  HttpStatus,
-} from '@nestjs/common';
+import { HttpException, HttpStatus } from '@nestjs/common';
 import { QueryFailedError } from 'typeorm';
 
 export interface NormalizedError {
@@ -55,7 +52,7 @@ export class ErrorNormalizer {
     }
 
     if (exception instanceof QueryFailedError) {
-      return this.fromDatabaseError(exception);
+      return this.fromDatabaseError(exception as QueryFailedError<Error>);
     }
 
     if (exception instanceof Error) {
@@ -99,8 +96,7 @@ export class ErrorNormalizer {
 
   private fromDatabaseError(exception: QueryFailedError): NormalizedError {
     const driverError = exception.driverError as
-      | { code?: string; message?: string }
-      | undefined;
+      { code?: string; message?: string } | undefined;
     const code = driverError?.code;
     const raw =
       `${exception.message} ${driverError?.message ?? ''}`.toLowerCase();
@@ -134,7 +130,8 @@ export class ErrorNormalizer {
     if (code === '23502' || raw.includes('not-null constraint')) {
       return {
         statusCode: HttpStatus.BAD_REQUEST,
-        message: 'Não foi possível salvar o pedido. Verifique os itens e tente novamente.',
+        message:
+          'Não foi possível salvar o pedido. Verifique os itens e tente novamente.',
       };
     }
 

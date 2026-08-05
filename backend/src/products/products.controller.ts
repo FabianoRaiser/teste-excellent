@@ -72,10 +72,7 @@ export class ProductsController {
 
   @Delete(':id/images/:imageId')
   @HttpCode(HttpStatus.NO_CONTENT)
-  removeImage(
-    @Param('id') id: string,
-    @Param('imageId') imageId: string,
-  ) {
+  removeImage(@Param('id') id: string, @Param('imageId') imageId: string) {
     return this.productsService.removeImage(id, imageId);
   }
 

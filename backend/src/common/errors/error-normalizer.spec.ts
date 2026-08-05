@@ -32,9 +32,12 @@ describe('ErrorNormalizer', () => {
   });
 
   it('maps QueryFailedError missing type to a friendly message', () => {
-    const driverError = Object.assign(new Error('type "public.OrderStatus" does not exist'), {
-      code: '42704',
-    });
+    const driverError = Object.assign(
+      new Error('type "public.OrderStatus" does not exist'),
+      {
+        code: '42704',
+      },
+    );
     const error = new QueryFailedError('INSERT INTO orders', [], driverError);
 
     const result = normalizer.normalize(error);
@@ -46,7 +49,10 @@ describe('ErrorNormalizer', () => {
 
   it('translates validation arrays', () => {
     const exception = new HttpException(
-      { message: ['salePrice must be a number', 'stock must be an integer'], error: 'Bad Request' },
+      {
+        message: ['salePrice must be a number', 'stock must be an integer'],
+        error: 'Bad Request',
+      },
       HttpStatus.BAD_REQUEST,
     );
 

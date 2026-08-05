@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Alert,
@@ -144,6 +144,22 @@ export function ProductsPage() {
     onError: (err) => setFormError(getErrorMessage(err)),
   });
 
+  const openEditDialog = useCallback((product: Product) => {
+    setEditingProduct(product);
+    setForm({
+      description: product.description,
+      salePrice: product.salePrice,
+      stock: String(product.stock),
+    });
+    setImageFiles([]);
+    setImagePreviews((current) => {
+      current.forEach((url) => URL.revokeObjectURL(url));
+      return [];
+    });
+    setFormError(null);
+    setDialogOpen(true);
+  }, []);
+
   const columns = useMemo<GridColDef<Product>[]>(
     () => [
       {
@@ -232,7 +248,7 @@ export function ProductsPage() {
         ),
       },
     ],
-    [],
+    [openEditDialog],
   );
 
   const closeDialog = () => {
@@ -250,20 +266,6 @@ export function ProductsPage() {
     setEditingProduct(null);
     setForm(emptyForm);
     setImageFiles([]);
-    setImagePreviews([]);
-    setFormError(null);
-    setDialogOpen(true);
-  };
-
-  const openEditDialog = (product: Product) => {
-    setEditingProduct(product);
-    setForm({
-      description: product.description,
-      salePrice: product.salePrice,
-      stock: String(product.stock),
-    });
-    setImageFiles([]);
-    imagePreviews.forEach((url) => URL.revokeObjectURL(url));
     setImagePreviews([]);
     setFormError(null);
     setDialogOpen(true);

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Alert,
@@ -124,8 +124,8 @@ export function OrdersPage() {
     queryFn: () => fetchProducts({ page: 1, pageSize: 100 }),
   });
 
-  const clients = clientsData?.data ?? [];
-  const products = productsData?.data ?? [];
+  const clients = useMemo(() => clientsData?.data ?? [], [clientsData?.data]);
+  const products = useMemo(() => productsData?.data ?? [], [productsData?.data]);
 
   const saveMutation = useMutation({
     mutationFn: async () => {
@@ -171,6 +171,22 @@ export function OrdersPage() {
       setCloseTarget(null);
     },
   });
+
+  const openEditDialog = useCallback(
+    (order: Order) => {
+      setEditingOrder(order);
+      setSelectedClient(order.client ?? clients.find((c) => c.id === order.clientId) ?? null);
+      setItems(
+        order.items.map((item) => ({
+          productId: item.productId,
+          quantity: item.quantity,
+        })),
+      );
+      setFormError(null);
+      setDialogOpen(true);
+    },
+    [clients],
+  );
 
   const columns = useMemo<GridColDef<Order>[]>(
     () => [
@@ -269,7 +285,7 @@ export function OrdersPage() {
         ),
       },
     ],
-    [],
+    [openEditDialog],
   );
 
   const closeDialog = () => {
@@ -284,19 +300,6 @@ export function OrdersPage() {
     setEditingOrder(null);
     setSelectedClient(null);
     setItems([{ productId: '', quantity: 1 }]);
-    setFormError(null);
-    setDialogOpen(true);
-  };
-
-  const openEditDialog = (order: Order) => {
-    setEditingOrder(order);
-    setSelectedClient(order.client ?? clients.find((c) => c.id === order.clientId) ?? null);
-    setItems(
-      order.items.map((item) => ({
-        productId: item.productId,
-        quantity: item.quantity,
-      })),
-    );
     setFormError(null);
     setDialogOpen(true);
   };

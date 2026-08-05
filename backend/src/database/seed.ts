@@ -44,7 +44,9 @@ async function main() {
     cnpj: string,
     email: string,
   ): Promise<Client> {
-    let client = await clients.findOne({ where: { cnpj, deletedAt: IsNull() } });
+    let client = await clients.findOne({
+      where: { cnpj, deletedAt: IsNull() },
+    });
     if (!client) {
       client = await clients.save(clients.create({ legalName, cnpj, email }));
     }
@@ -64,7 +66,11 @@ async function main() {
   console.log(`Clients ready: ${client1.legalName}, ${client2.legalName}`);
 
   const productsData = [
-    { description: 'Notebook Excellent Pro 14"', salePrice: '4599.90', stock: 25 },
+    {
+      description: 'Notebook Excellent Pro 14"',
+      salePrice: '4599.90',
+      stock: 25,
+    },
     { description: 'Mouse sem fio Excellent', salePrice: '89.90', stock: 150 },
     {
       description: 'Teclado mecânico Excellent RGB',

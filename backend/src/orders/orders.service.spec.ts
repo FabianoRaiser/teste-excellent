@@ -1,19 +1,30 @@
-/* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call */
 import { ConflictException, NotFoundException } from '@nestjs/common';
+import { DataSource, Repository } from 'typeorm';
+import { Client, Order, OrderItem, OrderStatus, Product } from '../entities';
 import { OrdersService } from './orders.service';
-import { OrderStatus } from '../entities';
+
+type QueryBuilderMock = {
+  leftJoinAndSelect: jest.Mock;
+  where: jest.Mock;
+  andWhere: jest.Mock;
+  getMany: jest.Mock;
+  getOne: jest.Mock;
+  getOneOrFail: jest.Mock;
+};
+
+type EntityManagerMock = {
+  findOne: jest.Mock;
+  createQueryBuilder: jest.Mock;
+  create: jest.Mock;
+  save: jest.Mock;
+  decrement: jest.Mock;
+  increment: jest.Mock;
+  delete: jest.Mock;
+};
 
 describe('OrdersService', () => {
   let service: OrdersService;
-  let manager: {
-    findOne: jest.Mock;
-    createQueryBuilder: jest.Mock;
-    create: jest.Mock;
-    save: jest.Mock;
-    decrement: jest.Mock;
-    increment: jest.Mock;
-    delete: jest.Mock;
-  };
+  let manager: EntityManagerMock;
   let dataSource: { transaction: jest.Mock };
   let ordersRepository: {
     findOne: jest.Mock;
@@ -21,8 +32,8 @@ describe('OrdersService', () => {
     createQueryBuilder: jest.Mock;
   };
 
-  const qbChain = () => {
-    const qb: any = {
+  const qbChain = (): QueryBuilderMock => {
+    const qb: QueryBuilderMock = {
       leftJoinAndSelect: jest.fn().mockReturnThis(),
       where: jest.fn().mockReturnThis(),
       andWhere: jest.fn().mockReturnThis(),
@@ -37,15 +48,19 @@ describe('OrdersService', () => {
     manager = {
       findOne: jest.fn(),
       createQueryBuilder: jest.fn(),
-      create: jest.fn((_entity, data) => data),
-      save: jest.fn(async (data) => ({ id: 'order-1', ...data })),
+      create: jest.fn(
+        (_entity: unknown, data: Record<string, unknown>) => data,
+      ),
+      save: jest.fn((data: Record<string, unknown>) =>
+        Promise.resolve({ id: 'order-1', ...data }),
+      ),
       decrement: jest.fn(),
       increment: jest.fn(),
       delete: jest.fn(),
     };
     dataSource = {
-      transaction: jest.fn(async (cb: (m: typeof manager) => unknown) =>
-        cb(manager),
+      transaction: jest.fn((cb: (m: EntityManagerMock) => unknown) =>
+        Promise.resolve(cb(manager)),
       ),
     };
     ordersRepository = {
@@ -54,11 +69,11 @@ describe('OrdersService', () => {
       createQueryBuilder: jest.fn(),
     };
     service = new OrdersService(
-      dataSource as any,
-      ordersRepository as any,
-      {} as any,
-      {} as any,
-      {} as any,
+      dataSource as unknown as DataSource,
+      ordersRepository as unknown as Repository<Order>,
+      {} as Repository<OrderItem>,
+      {} as Repository<Product>,
+      {} as Repository<Client>,
     );
   });
 
@@ -90,9 +105,9 @@ describe('OrdersService', () => {
 
       await expect(service.create(dto)).rejects.toMatchObject({
         status: 409,
-        response: expect.objectContaining({
+        response: {
           message: 'Order cannot be completed: insufficient stock',
-        }),
+        },
       });
     });
 
@@ -155,7 +170,7 @@ describe('OrdersService', () => {
       expect(ordersRepository.save).toHaveBeenCalledWith(
         expect.objectContaining({
           status: OrderStatus.CLOSED,
-          closedAt: expect.any(Date),
+          closedAt: expect.any(Date) as Date,
         }),
       );
     });
@@ -188,7 +203,7 @@ describe('OrdersService', () => {
         4,
       );
       expect(manager.save).toHaveBeenCalledWith(
-        expect.objectContaining({ deletedAt: expect.any(Date) }),
+        expect.objectContaining({ deletedAt: expect.any(Date) as Date }),
       );
     });
 

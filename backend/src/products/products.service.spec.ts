@@ -1,19 +1,23 @@
-/* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-explicit-any */
 import {
   BadGatewayException,
   BadRequestException,
   ConflictException,
 } from '@nestjs/common';
+import { Repository } from 'typeorm';
+import { OrderItem, Product, ProductImage } from '../entities';
+import { StorageService } from '../storage/storage.service';
 import { ProductsService } from './products.service';
+
+type ProductsRepositoryMock = {
+  save: jest.Mock;
+  create: jest.Mock;
+  update: jest.Mock;
+  createQueryBuilder: jest.Mock;
+};
 
 describe('ProductsService', () => {
   let service: ProductsService;
-  let productsRepository: {
-    save: jest.Mock;
-    create: jest.Mock;
-    update: jest.Mock;
-    createQueryBuilder: jest.Mock;
-  };
+  let productsRepository: ProductsRepositoryMock;
   let productImagesRepository: { save: jest.Mock; create: jest.Mock };
   let orderItemsRepository: { createQueryBuilder: jest.Mock };
   let storage: {
@@ -31,19 +35,23 @@ describe('ProductsService', () => {
     skip: jest.fn().mockReturnThis(),
     take: jest.fn().mockReturnThis(),
     getOne: jest.fn().mockResolvedValue(result),
-    getManyAndCount: jest.fn().mockResolvedValue([[], 0]),
+    getManyAndCount: jest
+      .fn()
+      .mockResolvedValue([[], 0] as [unknown[], number]),
   });
 
   beforeEach(() => {
     productsRepository = {
-      save: jest.fn(async (data) => ({ id: 'prod-1', images: [], ...data })),
-      create: jest.fn((data) => data),
+      save: jest.fn((data: Partial<Product>) =>
+        Promise.resolve({ id: 'prod-1', images: [], ...data } as Product),
+      ),
+      create: jest.fn((data: Partial<Product>) => data),
       update: jest.fn(),
       createQueryBuilder: jest.fn(),
     };
     productImagesRepository = {
       save: jest.fn(),
-      create: jest.fn((data) => data),
+      create: jest.fn((data: Partial<ProductImage>) => data),
     };
     orderItemsRepository = { createQueryBuilder: jest.fn() };
     storage = {
@@ -52,26 +60,23 @@ describe('ProductsService', () => {
       getPublicUrl: jest.fn((key: string) => `/images/${key}`),
     };
     service = new ProductsService(
-      productsRepository as any,
-      productImagesRepository as any,
-      orderItemsRepository as any,
-      storage as any,
+      productsRepository as unknown as Repository<Product>,
+      productImagesRepository as unknown as Repository<ProductImage>,
+      orderItemsRepository as unknown as Repository<OrderItem>,
+      storage as unknown as StorageService,
     );
   });
 
   it('rejects unsupported mime types', async () => {
     await expect(
-      service.create(
-        { description: 'P', salePrice: 10, stock: 1 },
-        [
-          {
-            buffer: Buffer.from('x'),
-            mimetype: 'application/pdf',
-            size: 10,
-            originalname: 'a.pdf',
-          },
-        ],
-      ),
+      service.create({ description: 'P', salePrice: 10, stock: 1 }, [
+        {
+          buffer: Buffer.from('x'),
+          mimetype: 'application/pdf',
+          size: 10,
+          originalname: 'a.pdf',
+        },
+      ]),
     ).rejects.toBeInstanceOf(BadRequestException);
   });
 
@@ -79,22 +84,19 @@ describe('ProductsService', () => {
     storage.uploadObject.mockRejectedValue(new Error('minio down'));
 
     await expect(
-      service.create(
-        { description: 'P', salePrice: 10, stock: 1 },
-        [
-          {
-            buffer: Buffer.from('x'),
-            mimetype: 'image/png',
-            size: 10,
-            originalname: 'a.png',
-          },
-        ],
-      ),
+      service.create({ description: 'P', salePrice: 10, stock: 1 }, [
+        {
+          buffer: Buffer.from('x'),
+          mimetype: 'image/png',
+          size: 10,
+          originalname: 'a.png',
+        },
+      ]),
     ).rejects.toBeInstanceOf(BadGatewayException);
 
     expect(storage.deleteObjects).toHaveBeenCalled();
     expect(productsRepository.save).toHaveBeenCalledWith(
-      expect.objectContaining({ deletedAt: expect.any(Date) }),
+      expect.objectContaining({ deletedAt: expect.any(Date) as Date }),
     );
   });
 

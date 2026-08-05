@@ -11,7 +11,7 @@ import {
   Typography,
 } from '@mui/material';
 import { register } from '../api/auth';
-import { useAuth } from '../auth/AuthContext';
+import { useAuth } from '../auth/useAuth';
 import { getErrorMessage } from '../utils/errors';
 
 export function RegisterPage() {

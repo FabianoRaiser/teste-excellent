@@ -19,8 +19,7 @@ import { JwtStrategy } from './jwt.strategy';
         secret: configService.get<string>('JWT_SECRET', 'dev-secret'),
         signOptions: {
           expiresIn: configService.get<string>('JWT_EXPIRES_IN', '1d') as
-            | `${number}${'s' | 'm' | 'h' | 'd'}`
-            | number,
+            `${number}${'s' | 'm' | 'h' | 'd'}` | number,
         },
       }),
     }),

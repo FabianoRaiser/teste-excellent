@@ -1,31 +1,38 @@
-/* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-explicit-any */
 import {
   BadRequestException,
   ConflictException,
   NotFoundException,
 } from '@nestjs/common';
+import { Repository } from 'typeorm';
+import { Client } from '../entities';
 import { ClientsService } from './clients.service';
 
 const VALID_CNPJ = '11222333000181';
 const OTHER_VALID_CNPJ = '33445566000186';
 
+type ClientsRepositoryMock = {
+  findOne: jest.Mock;
+  create: jest.Mock;
+  save: jest.Mock;
+  createQueryBuilder: jest.Mock;
+};
+
 describe('ClientsService', () => {
   let service: ClientsService;
-  let clientsRepository: {
-    findOne: jest.Mock;
-    create: jest.Mock;
-    save: jest.Mock;
-    createQueryBuilder: jest.Mock;
-  };
+  let clientsRepository: ClientsRepositoryMock;
 
   beforeEach(() => {
     clientsRepository = {
       findOne: jest.fn(),
-      create: jest.fn((data) => data),
-      save: jest.fn(async (data) => ({ id: '1', ...data })),
+      create: jest.fn((data: Partial<Client>) => data),
+      save: jest.fn((data: Partial<Client>) =>
+        Promise.resolve({ id: '1', ...data } as Client),
+      ),
       createQueryBuilder: jest.fn(),
     };
-    service = new ClientsService(clientsRepository as any);
+    service = new ClientsService(
+      clientsRepository as unknown as Repository<Client>,
+    );
   });
 
   describe('create', () => {
@@ -91,10 +98,10 @@ describe('ClientsService', () => {
 
       expect(clientsRepository.save).toHaveBeenCalledWith(
         expect.objectContaining({
-          deletedAt: expect.any(Date),
-          legalName: expect.stringContaining('1'),
-          email: expect.stringContaining('anonymized'),
-          cnpj: expect.stringContaining('ANONYMIZED'),
+          deletedAt: expect.any(Date) as Date,
+          legalName: expect.stringContaining('1') as string,
+          email: expect.stringContaining('anonymized') as string,
+          cnpj: expect.stringContaining('ANONYMIZED') as string,
         }),
       );
     });
